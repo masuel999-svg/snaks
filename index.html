@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>السلم والثعبان الكلاسيكية 1-100 | التخطيط للسفر</title>
+    <!-- خطوط عربية واضحة ومبهجة للأطفال -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            overflow-x: hidden;
+        }
+
+        /* حاوية المنظور ثلاثي الأبعاد للرقعة */
+        .board-stage {
+            perspective: 1400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 8px;
+        }
+        .board-frame {
+            width: 100%;
+            max-width: 680px;
+            aspect-ratio: 1 / 1;
+            background: linear-gradient(145deg, #d97706, #92400e);
+            padding: 12px;
+            border-radius: 22px;
+            box-shadow:
+                0 22px 40px -10px rgba(120, 53, 15, 0.45),
+                0 10px 0 #78350f,
+                inset 0 2px 4px rgba(255, 255, 255, 0.45);
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.6s ease;
+            transform-style: preserve-3d;
+            position: relative;
+        }
+        .board-frame.tilt-3d {
+            transform: rotateX(22deg) rotateZ(-1deg) translateY(-6px);
+            box-shadow:
+                0 35px 50px -12px rgba(120, 53, 15, 0.55),
+                0 16px 0 #78350f,
+                0 22px 0 #451a03,
+                inset 0 2px 6px rgba(255, 255, 255, 0.5);
+        }
+        .board-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #fffbeb;
+            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        /* شبكة المربعات 10×10 */
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            width: 100%;
+            height: 100%;
+            direction: ltr; /* مهم جداً للحفاظ على ترتيب السلم والثعبان الكلاسيكي: الصف السفلي 1 يسار إلى 10 يمين */
+        }
+        .tile {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(0, 0, 0, 0.06);
+            user-select: none;
+            overflow: hidden;
+        }
+        .tile-num {
+            font-size: clamp(11px, 2.3vw, 20px);
+            font-weight: 900;
+            color: #1e293b;
+            line-height: 1;
+            z-index: 2;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        .tile-badge {
+            font-size: clamp(7px, 1.15vw, 10px);
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 2px;
+            z-index: 2;
+        }
+        .tile-start {
+            background: linear-gradient(135deg, #6ee7b7, #10b981) !important;
+        }
+        .tile-start .tile-num, .tile-start .tile-badge {
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        .tile-win {
+            background: linear-gradient(135deg, #fde047, #f59e0b) !important;
+        }
+        .tile-win .tile-num, .tile-win .tile-badge {
+            color: #78350f;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+        }
+
+        /* طبقة السلالم والثعابين SVG */
+        #overlay-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* بيدق اللاعب ثلاثي الأبعاد */
+        #player-token {
+            position: absolute;
+            width: 9%;
+            height: 9%;
+            z-index: 15;
+            pointer-events: none;
+            transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.35));
+        }
+        #player-token.hopping {
+            animation: hopBounce 0.28s ease-out;
+        }
+        @keyframes hopBounce {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -88%) scale(1.22); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        #player-token.idle {
+            animation: tokenIdle 2s infinite ease-in-out;
+        }
+        @keyframes tokenIdle {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -58%) scale(1.06); }
+        }
+
+        /* الأزرار المبهجة */
+        .btn-bounce {
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+        }
+        .btn-bounce:active:not(:disabled) {
+            transform: scale(0.95) translateY(2px);
+        }
+        .btn-primary-game {
+            background: linear-gradient(180deg, #fbbf24 0%, #f97316 100%);
+            box-shadow: 0 7px 0 #c2410c, 0 12px 24px rgba(249, 115, 22, 0.35);
+            border: 3px solid #fef3c7;
+        }
+        .btn-primary-game:active:not(:disabled) {
+            box-shadow: 0 2px 0 #c2410c, 0 5px 10px rgba(249, 115, 22, 0.25);
+        }
+        .btn-primary-game:disabled {
+            background: linear-gradient(180deg, #cbd5e1, #94a3b8);
+            box-shadow: 0 5px 0 #64748b;
+            border-color: #f1f5f9;
+            cursor: not-allowed;
+        }
+
+        .word-chip {
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 #cbd5e1;
+        }
+        .word-chip:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #cbd5e1;
+        }
+        .word-chip.selected {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #93c5fd;
+            box-shadow: 0 4px 0 #1e40af;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8) translateY(20px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* قصاصات الاحتفال Confetti */
+        .confetti-piece {
+            position: fixed;
+            width: 10px;
+            height: 14px;
+            top: -20px;
+            z-index: 100;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            to {
+                transform: translateY(105vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4">
+
+    <!-- الشريط العلوي -->
+    <header class="max-w-7xl mx-auto mb-3 flex flex-wrap items-center justify-between gap-2 bg-white/85 backdrop-blur-md border-2 border-white rounded-2xl px-4 py-2.5 shadow-md">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-white text-2xl shadow-md">
+                🎲
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-black text-slate-800 leading-tight">السلم والثعبان الكلاسيكية (1 - 100)</h1>
+                <p class="text-xs font-bold text-slate-500">رحلة التخطيط للسفر | Classic Snakes & Ladders</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <button id="tilt-btn" onclick="toggleTilt()" class="btn-bounce bg-sky-100 hover:bg-sky-200 text-sky-800 font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 border border-sky-200">
+                <i class="fa-solid fa-cube"></i>
+                <span id="tilt-label">منظور ثلاثي الأبعاد</span>
+            </button>
+            <button onclick="openModal('story-modal')" class="btn-bounce bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 border border-emerald-200">
+                <i class="fa-solid fa-book-open"></i>
+                <span>قصة الرحلة</span>
+            </button>
+            <button onclick="openModal('dict-modal')" class="btn-bounce bg-purple-100 hover:bg-purple-200 text-purple-800 font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 border border-purple-200">
+                <i class="fa-solid fa-language"></i>
+                <span>القاموس</span>
+            </button>
+            <button onclick="toggleSound()" class="btn-bounce bg-amber-100 hover:bg-amber-200 text-amber-800 w-10 h-10 rounded-xl flex items-center justify-center border border-amber-200" title="الصوت">
+                <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي: الرقعة في المنتصف ولوحة التحكم بجانبها/أسفلها -->
+    <main class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- عمود الرقعة الكلاسيكية 1-100 -->
+        <section class="lg:col-span-8 flex flex-col items-center">
+            <div class="board-stage">
+                <div id="board-frame" class="board-frame">
+                    <div class="board-inner">
+                        <!-- شبكة الـ 100 مربع -->
+                        <div id="board-grid" class="board-grid"></div>
+                        <!-- طبقة السلالم الخشبية والثعابين الكرتونية ثلاثية الأبعاد -->
+                        <svg id="overlay-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+                        <!-- بيدق اللاعب -->
+                        <div id="player-token" class="idle" style="left: 5%; top: 95%;">
+                            <svg viewBox="0 0 64 64" class="w-full h-full">
+                                <defs>
+                                    <radialGradient id="pawnBody" cx="35%" cy="30%" r="70%">
+                                        <stop offset="0%" stop-color="#60a5fa"/>
+                                        <stop offset="60%" stop-color="#2563eb"/>
+                                        <stop offset="100%" stop-color="#1e3a8a"/>
+                                    </radialGradient>
+                                    <radialGradient id="pawnHead" cx="35%" cy="30%" r="70%">
+                                        <stop offset="0%" stop-color="#fef08a"/>
+                                        <stop offset="55%" stop-color="#f59e0b"/>
+                                        <stop offset="100%" stop-color="#b45309"/>
+                                    </radialGradient>
+                                </defs>
+                                <!-- قاعدة البيدق -->
+                                <ellipse cx="32" cy="55" rx="20" ry="7" fill="#1e3a8a"/>
+                                <!-- جسم البيدق -->
+                                <path d="M18 52 L24 28 L40 28 L46 52 Z" fill="url(#pawnBody)" stroke="#1e3a8a" stroke-width="2"/>
+                                <!-- طوق أبيض -->
+                                <ellipse cx="32" cy="28" rx="11" ry="4" fill="#e0f2fe"/>
+                                <!-- رأس البيدق -->
+                                <circle cx="32" cy="18" r="12" fill="url(#pawnHead)" stroke="#92400e" stroke-width="2"/>
+                                <!-- لمعة ثلاثية الأبعاد -->
+                                <circle cx="28" cy="14" r="3.5" fill="rgba(255,255,255,0.75)"/>
+                                <!-- عيون مبتسمة -->
+                                <circle cx="28" cy="19" r="1.8" fill="#1e293b"/>
+                                <circle cx="36" cy="19" r="1.8" fill="#1e293b"/>
+                                <path d="M28 23 Q32 26 36 23" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- عمود التحكم والإحصائيات -->
+        <aside class="lg:col-span-4 flex flex-col gap-3">
+            <!-- بطاقة الإحصائيات -->
+            <div class="bg-white/90 backdrop-blur-md border-2 border-white rounded-3xl p-4 shadow-lg grid grid-cols-3 gap-2 text-center">
+                <div class="bg-blue-50 rounded-2xl p-2.5 border border-blue-100">
+                    <div class="text-xs font-bold text-blue-600">المربع</div>
+                    <div class="text-2xl font-black text-blue-800"><span id="pos-display">1</span><span class="text-xs text-blue-400">/100</span></div>
+                </div>
+                <div class="bg-amber-50 rounded-2xl p-2.5 border border-amber-100">
+                    <div class="text-xs font-bold text-amber-600">النقاط</div>
+                    <div id="score-display" class="text-2xl font-black text-amber-700">0</div>
+                </div>
+                <div class="bg-purple-50 rounded-2xl p-2.5 border border-purple-100">
+                    <div class="text-xs font-bold text-purple-600">أسئلة جديدة</div>
+                    <div id="q-remaining-display" class="text-2xl font-black text-purple-800">42</div>
+                </div>
+            </div>
+
+            <!-- زر الحركة الرئيسي -->
+            <div class="bg-white/90 backdrop-blur-md border-2 border-white rounded-3xl p-5 shadow-lg text-center">
+                <div id="status-banner" class="min-h-[54px] mb-3 px-3 py-2 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center text-sm sm:text-base font-extrabold text-slate-700">
+                    اضغط على الزر لتجيب عن سؤال وتتحرك بالحظ!
+                </div>
+                <button id="play-btn" onclick="startTurn()" class="btn-primary-game btn-bounce w-full text-white font-black text-xl py-4 px-6 rounded-2xl flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-circle-question text-2xl"></i>
+                    <span>سؤال جديد للحركة! 🎲</span>
+                </button>
+                <p class="text-xs font-bold text-slate-500 mt-3">
+                    الإجابة الصحيحة تمنحك من <strong class="text-orange-600">1 إلى 5 خطوات</strong> عشوائية للأمام!
+                </p>
+            </div>
+
+            <!-- مفتاح الرقعة (السلالم والثعابين) -->
+            <div class="bg-white/90 backdrop-blur-md border-2 border-white rounded-3xl p-4 shadow-lg space-y-2.5">
+                <h3 class="text-sm font-black text-slate-700 flex items-center gap-2">
+                    <i class="fa-solid fa-map text-amber-500"></i> دليل الرحلة
+                </h3>
+                <div class="flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 p-2 rounded-xl border border-emerald-200">
+                    <span class="text-lg">🪜</span>
+                    <span>8 سلالم خشبية تصعد بك بسرعة إلى الأعلى!</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-bold text-rose-800 bg-rose-50 p-2 rounded-xl border border-rose-200">
+                    <span class="text-lg">🐍</span>
+                    <span>9 ثعابين لطيفة ومبتسمة تُرجعك للخلف!</span>
+                </div>
+                <button onclick="restartGame()" class="btn-bounce w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm py-2.5 rounded-xl mt-1">
+                    <i class="fa-solid fa-rotate-right ml-1"></i> إعادة اللعبة من البداية
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- نافذة السؤال التفاعلي -->
+    <div id="question-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-900/55 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-xl rounded-[2rem] shadow-2xl border-4 border-sky-300 overflow-hidden animate-pop flex flex-col max-h-[92vh]">
+            <div class="bg-gradient-to-l from-sky-500 to-blue-600 px-5 py-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="q-type-icon" class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-sky-100">تحدي التخطيط للسفر</div>
+                        <h3 id="q-type-title" class="text-lg font-black">سؤال</h3>
+                    </div>
+                </div>
+                <span class="bg-white/20 px-3 py-1 rounded-full text-xs font-extrabold">
+                    متبقي: <span id="q-modal-remaining">42</span>
+                </span>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex-1">
+                <p id="q-prompt" class="text-xl sm:text-2xl font-black text-slate-800 text-center leading-relaxed mb-1.5"></p>
+                <p id="q-hint" class="text-sm font-bold text-slate-500 text-center mb-5" dir="ltr"></p>
+
+                <!-- خيارات MCQ / صح وخطأ -->
+                <div id="q-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                <!-- منطقة ترتيب الجملة -->
+                <div id="q-arrange" class="hidden flex-col gap-3">
+                    <div class="text-xs font-bold text-slate-500 text-center">اضغط على الكلمات بالترتيب الصحيح لتكوين الجملة:</div>
+                    <div id="arrange-target" class="min-h-[70px] p-3 bg-sky-50 border-2 border-dashed border-sky-300 rounded-2xl flex flex-wrap gap-2 items-center justify-center"></div>
+                    <div id="arrange-bank" class="p-3 bg-slate-50 rounded-2xl flex flex-wrap gap-2 items-center justify-center"></div>
+                    <div class="flex justify-center gap-2 mt-2">
+                        <button onclick="clearArrange()" class="btn-bounce bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-5 py-2.5 rounded-xl">
+                            <i class="fa-solid fa-rotate-right ml-1"></i> مسح وإعادة
+                        </button>
+                        <button onclick="checkArrange()" class="btn-bounce bg-emerald-500 hover:bg-emerald-600 text-white font-black px-8 py-2.5 rounded-xl shadow-md">
+                            <i class="fa-solid fa-check ml-1"></i> تأكيد الإجابة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- التغذية الراجعة -->
+                <div id="q-feedback" class="hidden mt-5 p-4 rounded-2xl text-center border-2">
+                    <div id="fb-title" class="text-xl font-black mb-1"></div>
+                    <div id="fb-desc" class="text-sm sm:text-base font-bold"></div>
+                    <button id="fb-btn" onclick="applyQuestionResult()" class="btn-bounce mt-4 bg-blue-600 hover:bg-blue-700 text-white font-black px-8 py-3 rounded-2xl shadow-lg text-lg">
+                        متابعة <i class="fa-solid fa-arrow-left mr-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة قصة الرحلة -->
+    <div id="story-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl border-4 border-emerald-300 overflow-hidden animate-pop flex flex-col max-h-[88vh]">
+            <div class="bg-gradient-to-l from-emerald-500 to-teal-600 px-5 py-4 text-white flex items-center justify-between">
+                <h3 class="text-xl font-black flex items-center gap-2"><i class="fa-solid fa-book-open"></i> قِصَّةُ التَّخْطِيطِ لِلسَّفَرِ</h3>
+                <button onclick="closeModal('story-modal')" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4">
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-5 text-xl sm:text-2xl font-bold text-slate-800 leading-[2.2] text-right">
+                    <p class="mb-3">
+                        يَعْشَقُ الكَثِيرُ مِنَ النَّاسِ السَّفَرَ سَوَاءٌ أَكَانَ دَاخِلِيًّا أَمْ خَارِجِيًّا، فَلِلسَّفَرِ فَوَائِدُ عَدِيدَةٌ، وَلِكَيْ أَسْتَمْتِعَ بِرِحْلَتِي لَابُدَّ أَنْ أُعِدَّ لَهَا إِعْدَادًا جَيِّدًا، مِنْ خِلَالِ التَّخْطِيطِ لِلرِّحْلَةِ، حَيْثُ تَحْدِيدُ المَكَانِ وَالزَّمَانِ، وَالطَّلَبَاتِ الخَاصَّةِ بِكُلِّ رِحْلَةٍ.
+                    </p>
+                    <p>
+                        غَالِبًا مَا يُعِدُّ كُلُّ شَخْصٍ مُنَظَّمٍ قَائِمَةً بِالمَهَامِّ الَّتِي يَجْمَعُ فِيهَا كُلَّ مَا هُوَ ضَرُورِيٌّ؛ لِيَجْعَلَ رِحْلَتَهُ سَعِيدَةً وَآمِنَةً وَبَعِيدَةً عَنْ كُلِّ المَخَاطِرِ المُحْتَمَلَةِ.
+                    </p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm sm:text-base text-slate-700 font-semibold leading-relaxed" dir="ltr">
+                    Many people deeply love traveling, whether domestically or abroad, because travel has many benefits. To enjoy my trip, I must prepare well for it through trip planning, such as determining the place, time, and special requests for each trip. An organized person usually prepares a to-do list that gathers everything necessary to make their trip happy, safe, and far from all potential risks.
+                </div>
+                <div class="text-center">
+                    <button onclick="speakArabic('يَعْشَقُ الكَثِيرُ مِنَ النَّاسِ السَّفَرَ سَوَاءٌ أَكَانَ دَاخِلِيًّا أَمْ خَارِجِيًّا، فَلِلسَّفَرِ فَوَائِدُ عَدِيدَةٌ، وَلِكَيْ أَسْتَمْتِعَ بِرِحْلَتِي لَابُدَّ أَنْ أُعِدَّ لَهَا إِعْدَادًا جَيِّدًا، مِنْ خِلَالِ التَّخْطِيطِ لِلرِّحْلَةِ، حَيْثُ تَحْدِيدُ المَكَانِ وَالزَّمَانِ، وَالطَّلَبَاتِ الخَاصَّةِ بِكُلِّ رِحْلَةٍ. غَالِبًا مَا يُعِدُّ كُلُّ شَخْصٍ مُنَظَّمٍ قَائِمَةً بِالمَهَامِّ الَّتِي يَجْمَعُ فِيهَا كُلَّ مَا هُوَ ضَرُورِيٌّ؛ لِيَجْعَلَ رِحْلَتَهُ سَعِيدَةً وَآمِنَةً وَبَعِيدَةً عَنْ كُلِّ المَخَاطِرِ المُحْتَمَلَةِ.')" class="btn-bounce bg-emerald-500 hover:bg-emerald-600 text-white font-black px-6 py-3 rounded-2xl shadow-md">
+                        <i class="fa-solid fa-volume-high ml-2"></i> استمع إلى القصة باللغة العربية
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة القاموس المصور -->
+    <div id="dict-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl border-4 border-purple-300 overflow-hidden animate-pop flex flex-col max-h-[88vh]">
+            <div class="bg-gradient-to-l from-purple-500 to-indigo-600 px-5 py-4 text-white flex items-center justify-between">
+                <h3 class="text-xl font-black flex items-center gap-2"><i class="fa-solid fa-language"></i> القَامُوسُ المُصَوَّرُ (عربي - English)</h3>
+                <button onclick="closeModal('dict-modal')" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto">
+                <div id="dict-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الفوز -->
+    <div id="win-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+        <div class="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl border-4 border-amber-400 p-8 text-center animate-pop">
+            <div class="text-7xl mb-3">🏆</div>
+            <h2 class="text-3xl font-black text-amber-600 mb-2">مَبْرُوك يَا بَطَلُ!</h2>
+            <p class="text-base font-bold text-slate-600 mb-5">لقد وصلت إلى المربع 100 وأتممت رحلة التخطيط للسفر بنجاح!</p>
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 mb-6">
+                <div class="text-xs font-bold text-slate-500">مجموع نقاطك النهائية</div>
+                <div id="final-score" class="text-4xl font-black text-amber-600">0</div>
+            </div>
+            <button onclick="restartGame()" class="btn-primary-game btn-bounce text-white font-black text-xl py-3.5 px-8 rounded-2xl w-full">
+                <i class="fa-solid fa-rotate-right ml-2"></i> العب مرة أخرى!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. خريطة السلالم (8 سلالم) والثعابين (9 ثعابين) الكلاسيكية
+           ===================================================================== */
+        const LADDERS = {
+            4: 14,
+            9: 31,
+            21: 42,
+            28: 84,
+            36: 44,
+            51: 67,
+            71: 91,
+            80: 99
+        };
+
+        const SNAKES = {
+            16: 6,
+            47: 26,
+            49: 11,
+            56: 53,
+            62: 19,
+            64: 60,
+            87: 24,
+            95: 75,
+            98: 78
+        };
+
+        /* =====================================================================
+           2. القاموس المصوّر (20 كلمة أساسية من النص)
+           ===================================================================== */
+        const DICTIONARY = [
+            { ar: "يَعْشَقُ", en: "Loves deeply / Adores", icon: "❤️" },
+            { ar: "السَّفَرُ", en: "Travel", icon: "✈️" },
+            { ar: "دَاخِلِيًّا", en: "Domestic / Inside", icon: "🏠" },
+            { ar: "خَارِجِيًّا", en: "International / Abroad", icon: "🌍" },
+            { ar: "فَوَائِدُ", en: "Benefits", icon: "✨" },
+            { ar: "عَدِيدَةٌ", en: "Many / Numerous", icon: "🔢" },
+            { ar: "أَسْتَمْتِعُ", en: "Enjoy", icon: "😄" },
+            { ar: "أُعِدَّ", en: "Prepare", icon: "🎒" },
+            { ar: "التَّخْطِيطُ", en: "Planning", icon: "🗺️" },
+            { ar: "تَحْدِيدُ", en: "Determining / Choosing", icon: "🎯" },
+            { ar: "المَكَانُ", en: "Place / Location", icon: "📍" },
+            { ar: "الزَّمَانُ", en: "Time", icon: "⏰" },
+            { ar: "الطَّلَبَاتُ الخَاصَّةُ", en: "Special requests", icon: "📋" },
+            { ar: "مُنَظَّمٌ", en: "Organized", icon: "🗂️" },
+            { ar: "قَائِمَةُ المَهَامِّ", en: "To-do list", icon: "📝" },
+            { ar: "ضَرُورِيٌّ", en: "Necessary / Essential", icon: "⭐" },
+            { ar: "سَعِيدَةٌ", en: "Happy", icon: "😊" },
+            { ar: "آمِنَةٌ", en: "Safe", icon: "🛡️" },
+            { ar: "بَعِيدَةٌ", en: "Far / Away", icon: "🚀" },
+            { ar: "المَخَاطِرُ المُحْتَمَلَةُ", en: "Potential risks", icon: "⚠️" }
+        ];
+
+        /* =====================================================================
+           3. بنك الأسئلة غير المتكرر (42 سؤالاً متنوعاً من النص)
+           ===================================================================== */
+        const MASTER_QUESTIONS = [
+            // --- أولاً: معاني الكلمات بالإنجليزية (18 سؤالاً) ---
+            { type: 'vocab', prompt: 'ما معنى كلمة «يَعْشَقُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Loves deeply', 'Sleeps', 'Forgets', 'Runs'], correct: 'Loves deeply', explain: 'يَعْشَقُ = Loves deeply / Adores' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «السَّفَرُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['School', 'Travel', 'Cooking', 'Book'], correct: 'Travel', explain: 'السَّفَرُ = Travel' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «دَاخِلِيًّا» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Domestic / Inside', 'Abroad', 'Fast', 'Cold'], correct: 'Domestic / Inside', explain: 'دَاخِلِيًّا = Domestic / Inside' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «خَارِجِيًّا» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Inside', 'International / Abroad', 'Quiet', 'Small'], correct: 'International / Abroad', explain: 'خَارِجِيًّا = International / Abroad' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «فَوَائِدُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Problems', 'Benefits', 'Toys', 'Bags'], correct: 'Benefits', explain: 'فَوَائِدُ = Benefits' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «عَدِيدَةٌ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Few', 'Many / Numerous', 'Empty', 'Sad'], correct: 'Many / Numerous', explain: 'عَدِيدَةٌ = Many / Numerous' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «أَسْتَمْتِعُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Enjoy', 'Cry', 'Hide', 'Wait'], correct: 'Enjoy', explain: 'أَسْتَمْتِعُ = Enjoy' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «أُعِدَّ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Break', 'Prepare', 'Lose', 'Jump'], correct: 'Prepare', explain: 'أُعِدَّ = Prepare' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «التَّخْطِيطُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Planning', 'Swimming', 'Drawing', 'Eating'], correct: 'Planning', explain: 'التَّخْطِيطُ = Planning' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «تَحْدِيدُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Forgetting', 'Determining', 'Closing', 'Opening'], correct: 'Determining', explain: 'تَحْدِيدُ = Determining / Choosing' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «المَكَانُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Time', 'Place', 'Color', 'Sound'], correct: 'Place', explain: 'المَكَانُ = Place / Location' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «الزَّمَانُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Place', 'Map', 'Time', 'Ticket'], correct: 'Time', explain: 'الزَّمَانُ = Time' },
+            { type: 'vocab', prompt: 'ما معنى «الطَّلَبَاتُ الخَاصَّةُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Special requests', 'Old shoes', 'Funny games', 'Big hats'], correct: 'Special requests', explain: 'الطَّلَبَاتُ الخَاصَّةُ = Special requests' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «مُنَظَّمٌ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Messy', 'Organized', 'Late', 'Tired'], correct: 'Organized', explain: 'مُنَظَّمٌ = Organized' },
+            { type: 'vocab', prompt: 'ما معنى «قَائِمَةُ المَهَامِّ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['To-do list', 'Story book', 'Lunch box', 'Passport'], correct: 'To-do list', explain: 'قَائِمَةُ المَهَامِّ = To-do list' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «ضَرُورِيٌّ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Boring', 'Necessary', 'Heavy', 'Slow'], correct: 'Necessary', explain: 'ضَرُورِيٌّ = Necessary / Essential' },
+            { type: 'vocab', prompt: 'ما معنى كلمة «آمِنَةٌ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Dangerous', 'Safe', 'Dark', 'Noisy'], correct: 'Safe', explain: 'آمِنَةٌ = Safe' },
+            { type: 'vocab', prompt: 'ما معنى «المَخَاطِرُ المُحْتَمَلَةُ» باللغة الإنجليزية؟', hint: 'Choose the English meaning:', options: ['Happy gifts', 'Potential risks', 'Nice songs', 'Cold drinks'], correct: 'Potential risks', explain: 'المَخَاطِرُ المُحْتَمَلَةُ = Potential risks' },
+
+            // --- ثانياً: صح أم خطأ (10 أسئلة) ---
+            { type: 'tf', prompt: 'يَعْشَقُ الكَثِيرُ مِنَ النَّاسِ السَّفَرَ الدَّاخِلِيَّ وَالخَارِجِيَّ.', hint: 'True or False?', options: ['صح ✓', 'خطأ ✗'], correct: 'صح ✓', explain: 'صح! الكثير من الناس يعشقون السفر سواء أكان داخلياً أم خارجياً.' },
+            { type: 'tf', prompt: 'السَّفَرُ لَيْسَ لَهُ أَيُّ فَوَائِدَ.', hint: 'Travel has no benefits.', options: ['صح ✓', 'خطأ ✗'], correct: 'خطأ ✗', explain: 'خطأ! فَلِلسَّفَرِ فَوَائِدُ عَدِيدَةٌ.' },
+            { type: 'tf', prompt: 'لِكَيْ أَسْتَمْتِعَ بِرِحْلَتِي لَا أَحْتَاجُ إِلَى الإِعْدَادِ الجَيِّدِ.', hint: 'I do not need good preparation.', options: ['صح ✓', 'خطأ ✗'], correct: 'خطأ ✗', explain: 'خطأ! لابد أن أُعدّ لها إعداداً جيداً.' },
+            { type: 'tf', prompt: 'مِنْ خُطُوَاتِ التَّخْطِيطِ لِلرِّحْلَةِ: تَحْدِيدُ المَكَانِ وَالزَّمَانِ.', hint: 'Determining place and time is part of planning.', options: ['صح ✓', 'خطأ ✗'], correct: 'صح ✓', explain: 'صح! نحدد المكان والزمان والطلبات الخاصة.' },
+            { type: 'tf', prompt: 'الشَّخْصُ المُنَظَّمُ يُعِدُّ قَائِمَةً بِالمَهَامِّ قَبْلَ السَّفَرِ.', hint: 'An organized person prepares a to-do list.', options: ['صح ✓', 'خطأ ✗'], correct: 'صح ✓', explain: 'صح! ليجمع فيها كل ما هو ضروري.' },
+            { type: 'tf', prompt: 'يَجْمَعُ الشَّخْصُ المُنَظَّمُ فِي قَائِمَةِ المَهَامِّ أَشْيَاءَ غَيْرَ ضَرُورِيَّةٍ.', hint: 'He collects unnecessary things.', options: ['صح ✓', 'خطأ ✗'], correct: 'خطأ ✗', explain: 'خطأ! يجمع كل ما هو ضروريٌّ.' },
+            { type: 'tf', prompt: 'التَّخْطِيطُ الجَيِّدُ يَجْعَلُ الرِّحْلَةَ سَعِيدَةً وَآمِنَةً.', hint: 'Good planning makes the trip happy and safe.', options: ['صح ✓', 'خطأ ✗'], correct: 'صح ✓', explain: 'صح! وبعيدة عن المخاطر المحتملة.' },
+            { type: 'tf', prompt: 'كُلُّ رِحْلَةٍ لَا تُوجَدُ لَهَا طَلَبَاتٌ خَاصَّةٌ.', hint: 'No trip has special requests.', options: ['صح ✓', 'خطأ ✗'], correct: 'خطأ ✗', explain: 'خطأ! لكل رحلة طلباتها الخاصة.' },
+            { type: 'tf', prompt: 'كَلِمَةُ «سَعِيدَةٌ» مَعْنَاهَا بالإنجليزية «Happy».', hint: 'Check the translation.', options: ['صح ✓', 'خطأ ✗'], correct: 'صح ✓', explain: 'صح! سَعِيدَةٌ = Happy.' },
+            { type: 'tf', prompt: 'كَلِمَةُ «بَعِيدَةٌ» مَعْنَاهَا بالإنجليزية «Near».', hint: 'Check the translation.', options: ['صح ✓', 'خطأ ✗'], correct: 'خطأ ✗', explain: 'خطأ! بَعِيدَةٌ = Far / Away.' },
+
+            // --- ثالثاً: فهم المقروء (اختيار من متعدد) (7 أسئلة) ---
+            { type: 'mcq', prompt: 'مَاذَا يُعِدُّ الشَّخْصُ المُنَظَّمُ قَبْلَ السَّفَرِ؟', hint: 'What does an organized person prepare?', options: ['قَائِمَةً بِالمَهَامِّ', 'لُعْبَةً جَدِيدَةً', 'طَعَامًا كَثِيرًا', 'صُورَةً'], correct: 'قَائِمَةً بِالمَهَامِّ', explain: 'يُعدّ الشخص المنظم قائمة بالمهام (To-do list).' },
+            { type: 'mcq', prompt: 'مَا هِيَ أَنْوَاعُ السَّفَرِ المَذْكُورَةُ فِي القِصَّةِ؟', hint: 'Types of travel mentioned?', options: ['دَاخِلِيٌّ وَخَارِجِيٌّ', 'سَرِيعٌ وَبَطِيءٌ', 'قَرِيبٌ فَقَطْ', 'بَرِّيٌّ فَقَطْ'], correct: 'دَاخِلِيٌّ وَخَارِجِيٌّ', explain: 'السفر الداخلي (Domestic) والخارجي (Abroad).' },
+            { type: 'mcq', prompt: 'لِمَاذَا نُعِدُّ لِلرِّحْلَةِ إِعْدَادًا جَيِّدًا؟', hint: 'Why do we prepare well for the trip?', options: ['لِكَيْ نَسْتَمْتِعَ بِهَا', 'لِكَيْ نَتَأَخَّرَ', 'لِكَيْ نَنَامَ', 'لِكَيْ نَنْسَى'], correct: 'لِكَيْ نَسْتَمْتِعَ بِهَا', explain: 'لكي نستمتع بالرحلة وتكون سعيدة وآمنة.' },
+            { type: 'mcq', prompt: 'مَاذَا نُحَدِّدُ عِنْدَ التَّخْطِيطِ لِلرِّحْلَةِ؟', hint: 'What do we determine when planning?', options: ['المَكَانَ وَالزَّمَانَ', 'لَوْنَ السَّيَّارَةِ', 'اسْمَ الكِتَابِ', 'الطَّقْسَ فَقَطْ'], correct: 'المَكَانَ وَالزَّمَانَ', explain: 'نحدد المكان والزمان والطلبات الخاصة بكل رحلة.' },
+            { type: 'mcq', prompt: 'كَيْفَ تَكُونُ الرِّحْلَةُ عِنْدَمَا نُخَطِّطُ لَهَا جَيِّدًا؟', hint: 'How is a well-planned trip?', options: ['سَعِيدَةً وَآمِنَةً', 'مُخِيفَةً', 'صَعْبَةً', 'مُمِلَّةً'], correct: 'سَعِيدَةً وَآمِنَةً', explain: 'تكون سعيدة وآمنة وبعيدة عن المخاطر.' },
+            { type: 'mcq', prompt: 'مَاذَا يَجْمَعُ الشَّخْصُ المُنَظَّمُ فِي القَائِمَةِ؟', hint: 'What does he gather in the list?', options: ['كُلَّ مَا هُوَ ضَرُورِيٌّ', 'الأَشْيَاءَ القَدِيمَةَ', 'الأَوْرَاقَ الفَارِغَةَ', 'الحِجَارَةَ'], correct: 'كُلَّ مَا هُوَ ضَرُورِيٌّ', explain: 'يجمع فيها كل ما هو ضروريٌّ (Everything necessary).' },
+            { type: 'mcq', prompt: 'عَنْ مَاذَا تَكُونُ الرِّحْلَةُ المُخَطَّطُ لَهَا بَعِيدَةً؟', hint: 'Away from what?', options: ['عَنِ المَخَاطِرِ المُحْتَمَلَةِ', 'عَنِ الفَوَائِدِ', 'عَنِ السَّعَادَةِ', 'عَنِ النَّاسِ'], correct: 'عَنِ المَخَاطِرِ المُحْتَمَلَةِ', explain: 'بعيدة عن كل المخاطر المحتملة (Potential risks).' },
+
+            // --- رابعاً: ترتيب الجمل (7 أسئلة) ---
+            { type: 'arrange', prompt: 'رَتِّبِ الكَلِمَاتِ لِتَكْوِينِ جُمْلَةٍ صَحِيحَةٍ:', hint: 'Many people love travel.', words: ['يَعْشَقُ', 'الكَثِيرُ', 'مِنَ', 'النَّاسِ', 'السَّفَرَ'], correctOrder: ['يَعْشَقُ', 'الكَثِيرُ', 'مِنَ', 'النَّاسِ', 'السَّفَرَ'], explain: 'يَعْشَقُ الكَثِيرُ مِنَ النَّاسِ السَّفَرَ' },
+            { type: 'arrange', prompt: 'رَتِّبِ الكَلِمَاتِ لِتَكْوِينِ جُمْلَةٍ صَحِيحَةٍ:', hint: 'Travel has many benefits.', words: ['فَلِلسَّفَرِ', 'فَوَائِدُ', 'عَدِيدَةٌ'], correctOrder: ['فَلِلسَّفَرِ', 'فَوَائِدُ', 'عَدِيدَةٌ'], explain: 'فَلِلسَّفَرِ فَوَائِدُ عَدِيدَةٌ' },
+            { type: 'arrange', prompt: 'رَتِّبِ الكَلِمَاتِ لِتَكْوِينِ جُمْلَةٍ صَحِيحَةٍ:', hint: 'Determining the place and time.', words: ['تَحْدِيدُ', 'المَكَانِ', 'وَالزَّمَانِ'], correctOrder: ['تَحْدِيدُ', 'المَكَانِ', 'وَالزَّمَانِ'], explain: 'تَحْدِيدُ المَكَانِ وَالزَّمَانِ' },
+            { type: 'arrange', prompt: 'رَتِّبِ الكَلِمَاتِ لِتَكْوِينِ جُمْلَةٍ صَحِيحَةٍ:', hint: 'To make his trip happy and safe.', words: ['لِيَجْعَلَ', 'رِحْلَتَهُ', 'سَعِيدَةً', 'وَآمِنَةً'], correctOrder: ['لِيَجْعَلَ', 'رِحْلَتَهُ', 'سَعِيدَةً', 'وَآمِنَةً'], explain: 'لِيَجْعَلَ رِحْلَتَهُ سَعِيدَةً وَآمِنَةً' },
+            { type: 'arrange', prompt: 'رَتِّبِ الكَلِمَاتِ لِتَكْوِينِ جُمْلَةٍ صَحِيحَةٍ:', hint: 'Away from all potential risks.', words: ['وَبَعِيدَةً', 'عَنْ', 'كُلِّ', 'المَخَاطِرِ'], correctOrder: ['وَبَعِيدَةً', 'عَنْ', 'كُلِّ', 'المَخَاطِرِ'], explain: 'وَبَعِيدَةً عَنْ كُلِّ المَخَاطِرِ' },
+            { type: 'arrange', prompt: 'رَتِّبِ الكَلِمَاتِ لِتَكْوِينِ جُمْلَةٍ صَحِيحَةٍ:', hint: 'An organized person prepares a to-do list.', words: ['يُعِدُّ', 'شَخْصٌ', 'مُنَظَّمٌ', 'قَائِمَةً', 'بِالمَهَامِّ'], correctOrder: ['يُعِدُّ', 'شَخْصٌ', 'مُنَظَّمٌ', 'قَائِمَةً', 'بِالمَهَامِّ'], explain: 'يُعِدُّ شَخْصٌ مُنَظَّمٌ قَائِمَةً بِالمَهَامِّ' },
+            { type: 'arrange', prompt: 'رَتِّبِ الكَلِمَاتِ لِتَكْوِينِ جُمْلَةٍ صَحِيحَةٍ:', hint: 'From planning for the trip.', words: ['مِنْ', 'خِلَالِ', 'التَّخْطِيطِ', 'لِلرِّحْلَةِ'], correctOrder: ['مِنْ', 'خِلَالِ', 'التَّخْطِيطِ', 'لِلرِّحْلَةِ'], explain: 'مِنْ خِلَالِ التَّخْطِيطِ لِلرِّحْلَةِ' }
+        ];
+
+        /* =====================================================================
+           4. متغيرات الحالة والنظام الصوتي (Web Audio API + Web Speech API)
+           ===================================================================== */
+        let playerPos = 1;
+        let score = 0;
+        let isBusy = false;
+        let soundEnabled = true;
+        let isTilted = false;
+        let questionPool = [];
+        let currentQuestion = null;
+        let lastCorrect = false;
+        let selectedWords = [];
+
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function tone(freq, type, dur, delay = 0, vol = 0.14) {
+            if (!soundEnabled) return;
+            ensureAudio();
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+            g.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(audioCtx.currentTime + delay);
+            o.stop(audioCtx.currentTime + delay + dur);
+        }
+        const sfxHop = () => tone(420 + Math.random() * 140, 'sine', 0.11, 0, 0.14);
+        const sfxCorrect = () => { tone(523, 'triangle', 0.15, 0); tone(659, 'triangle', 0.15, 0.1); tone(784, 'triangle', 0.25, 0.2); };
+        const sfxWrong = () => { tone(240, 'sawtooth', 0.18, 0, 0.08); tone(190, 'sawtooth', 0.25, 0.14, 0.08); };
+        const sfxLadder = () => [392, 494, 587, 740, 880].forEach((f, i) => tone(f, 'sine', 0.14, i * 0.08));
+        const sfxSnake = () => [680, 540, 420, 310, 220].forEach((f, i) => tone(f, 'triangle', 0.15, i * 0.08, 0.12));
+        const sfxWin = () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 'triangle', 0.22, i * 0.12));
+
+        function speakArabic(text) {
+            if (!soundEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'ar-SA';
+                u.rate = 0.95;
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-slate-400';
+            if (!soundEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        function toggleTilt() {
+            isTilted = !isTilted;
+            document.getElementById('board-frame').classList.toggle('tilt-3d', isTilted);
+            document.getElementById('tilt-label').textContent = isTilted ? 'عرض مسطح واضح' : 'منظور ثلاثي الأبعاد';
+        }
+
+        /* =====================================================================
+           5. بناء الرقعة الكلاسيكية 10×10 (1 أسفل يسار -> 100 أعلى يسار)
+           ===================================================================== */
+        function getTileCenter(num) {
+            const idx = num - 1;
+            const rowFromBottom = Math.floor(idx / 10); // 0..9
+            const colInRow = idx % 10;                  // 0..9
+            const col = rowFromBottom % 2 === 0 ? colInRow : 9 - colInRow;
+            const rowFromTop = 9 - rowFromBottom;
+            return {
+                xPct: (col + 0.5) * 10,
+                yPct: (rowFromTop + 0.5) * 10,
+                xSvg: (col + 0.5) * 100,
+                ySvg: (rowFromTop + 0.5) * 100
+            };
+        }
+
+        function buildBoard() {
+            const grid = document.getElementById('board-grid');
+            grid.innerHTML = '';
+            // ألوان باستيل كلاسيكية ناعمة تبرز الأرقام بوضوح فائق
+            const colors = ['#fffbeb', '#e0f2fe', '#dcfce7', '#fef3c7', '#fce7f3'];
+
+            for (let rowFromTop = 0; rowFromTop < 10; rowFromTop++) {
+                const rowFromBottom = 9 - rowFromTop;
+                for (let col = 0; col < 10; col++) {
+                    const colInRow = rowFromBottom % 2 === 0 ? col : 9 - col;
+                    const num = rowFromBottom * 10 + colInRow + 1;
+
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.style.backgroundColor = colors[(rowFromTop * 3 + col) % colors.length];
+
+                    if (num === 1) {
+                        tile.classList.add('tile-start');
+                        tile.innerHTML = `<span class="tile-num">1</span><span class="tile-badge">البداية</span>`;
+                    } else if (num === 100) {
+                        tile.classList.add('tile-win');
+                        tile.innerHTML = `<span class="tile-num">👑 100</span><span class="tile-badge">الفوز</span>`;
+                    } else {
+                        tile.innerHTML = `<span class="tile-num">${num}</span>`;
+                    }
+                    grid.appendChild(tile);
+                }
+            }
+            drawSnakesAndLadders();
+        }
+
+        /* =====================================================================
+           6. رسم السلالم الخشبية والثعابين الكرتونية ثلاثية الأبعاد (SVG)
+           ===================================================================== */
+        function drawSnakesAndLadders() {
+            const svg = document.getElementById('overlay-svg');
+            let content = `
+                <defs>
+                    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="3" dy="6" stdDeviation="4" flood-color="rgba(0,0,0,0.28)"/>
+                    </filter>
+                    <linearGradient id="woodRail" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#92400e"/>
+                        <stop offset="40%" stop-color="#f59e0b"/>
+                        <stop offset="100%" stop-color="#78350f"/>
+                    </linearGradient>
+                    <linearGradient id="woodRung" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#fde68a"/>
+                        <stop offset="50%" stop-color="#d97706"/>
+                        <stop offset="100%" stop-color="#78350f"/>
+                    </linearGradient>
+                </defs>
+            `;
+
+            // رسم 8 سلالم خشبية ثلاثية الأبعاد
+            Object.entries(LADDERS).forEach(([fromStr, toNum]) => {
+                const a = getTileCenter(Number(fromStr));
+                const b = getTileCenter(toNum);
+                const dx = b.xSvg - a.xSvg;
+                const dy = b.ySvg - a.ySvg;
+                const len = Math.hypot(dx, dy);
+                const nx = -dy / len;
+                const ny = dx / len;
+                const halfW = 19;
+
+                const a1x = a.xSvg + nx * halfW, a1y = a.ySvg + ny * halfW;
+                const b1x = b.xSvg + nx * halfW, b1y = b.ySvg + ny * halfW;
+                const a2x = a.xSvg - nx * halfW, a2y = a.ySvg - ny * halfW;
+                const b2x = b.xSvg - nx * halfW, b2y = b.ySvg - ny * halfW;
+
+                let rungs = '';
+                const count = Math.max(3, Math.floor(len / 46));
+                for (let i = 1; i < count; i++) {
+                    const t = i / count;
+                    const rx1 = a1x + (b1x - a1x) * t;
+                    const ry1 = a1y + (b1y - a1y) * t;
+                    const rx2 = a2x + (b2x - a2x) * t;
+                    const ry2 = a2y + (b2y - a2y) * t;
+                    rungs += `<line x1="${rx1}" y1="${ry1}" x2="${rx2}" y2="${ry2}" stroke="url(#woodRung)" stroke-width="9" stroke-linecap="round"/>`;
+                }
+
+                content += `
+                    <g opacity="0.86" filter="url(#dropShadow)">
+                        ${rungs}
+                        <line x1="${a1x}" y1="${a1y}" x2="${b1x}" y2="${b1y}" stroke="url(#woodRail)" stroke-width="11" stroke-linecap="round"/>
+                        <line x1="${a2x}" y1="${a2y}" x2="${b2x}" y2="${b2y}" stroke="url(#woodRail)" stroke-width="11" stroke-linecap="round"/>
+                    </g>
+                `;
+            });
+
+            // رسم 9 ثعابين كرتونية لطيفة ومبتسمة بألوان زاهية
+            const snakeThemes = [
+                { body: '#22c55e', dark: '#15803d', belly: '#bbf7d0' },
+                { body: '#f43f5e', dark: '#9f1239', belly: '#fecdd3' },
+                { body: '#a855f7', dark: '#6b21a8', belly: '#e9d5ff' },
+                { body: '#06b6d4', dark: '#155e75', belly: '#a5f3fc' },
+                { body: '#f97316', dark: '#9a3412', belly: '#fed7aa' }
+            ];
+
+            let sIdx = 0;
+            Object.entries(SNAKES).forEach(([headStr, tailNum]) => {
+                const h = getTileCenter(Number(headStr));
+                const t = getTileCenter(tailNum);
+                const theme = snakeThemes[sIdx % snakeThemes.length];
+                sIdx++;
+
+                const dx = t.xSvg - h.xSvg;
+                const dy = t.ySvg - h.ySvg;
+                const len = Math.hypot(dx, dy);
+                const nx = -dy / len;
+                const ny = dx / len;
+                const amp = Math.min(58, len * 0.22);
+
+                const c1x = h.xSvg + dx * 0.33 + nx * amp;
+                const c1y = h.ySvg + dy * 0.33 + ny * amp;
+                const c2x = h.xSvg + dx * 0.67 - nx * amp;
+                const c2y = h.ySvg + dy * 0.67 - ny * amp;
+
+                const d = `M ${h.xSvg} ${h.ySvg} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${t.xSvg} ${t.ySvg}`;
+
+                content += `
+                    <g opacity="0.84" filter="url(#dropShadow)">
+                        <!-- إطار داكن يعطي عمقاً ثلاثي الأبعاد -->
+                        <path d="${d}" fill="none" stroke="${theme.dark}" stroke-width="25" stroke-linecap="round"/>
+                        <!-- جسم الثعبان الأساسي -->
+                        <path d="${d}" fill="none" stroke="${theme.body}" stroke-width="19" stroke-linecap="round"/>
+                        <!-- نقوش البطن المبهجة -->
+                        <path d="${d}" fill="none" stroke="${theme.belly}" stroke-width="7" stroke-dasharray="10 14" stroke-linecap="round"/>
+                        <!-- رأس الثعبان المبتسم اللطيف -->
+                        <g transform="translate(${h.xSvg}, ${h.ySvg})">
+                            <!-- لسان وردي صغير -->
+                            <path d="M 0 12 L 0 23 M 0 23 L -4 27 M 0 23 L 4 27" stroke="#fb7185" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                            <circle r="19" fill="${theme.body}" stroke="${theme.dark}" stroke-width="3.5"/>
+                            <!-- عيون كرتونية كبيرة لطيفة -->
+                            <circle cx="-7" cy="-4" r="6" fill="#fff"/>
+                            <circle cx="7" cy="-4" r="6" fill="#fff"/>
+                            <circle cx="-6" cy="-4" r="3" fill="#0f172a"/>
+                            <circle cx="8" cy="-4" r="3" fill="#0f172a"/>
+                            <!-- ابتسامة -->
+                            <path d="M -7 6 Q 0 12 7 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                `;
+            });
+
+            svg.innerHTML = content;
+        }
+
+        function updateTokenPosition(pos, animateHop = false) {
+            const c = getTileCenter(pos);
+            const tok = document.getElementById('player-token');
+            tok.style.left = `${c.xPct}%`;
+            tok.style.top = `${c.yPct}%`;
+            if (animateHop) {
+                tok.classList.remove('idle', 'hopping');
+                void tok.offsetWidth;
+                tok.classList.add('hopping');
+            }
+            document.getElementById('pos-display').textContent = pos;
+        }
+
+        /* =====================================================================
+           7. منطق اللعب والأسئلة غير المتكررة
+           ===================================================================== */
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function refillPool() {
+            questionPool = shuffle(MASTER_QUESTIONS);
+            updateRemainingUI();
+        }
+
+        function updateRemainingUI() {
+            document.getElementById('q-remaining-display').textContent = questionPool.length;
+            document.getElementById('q-modal-remaining').textContent = questionPool.length;
+        }
+
+        function startTurn() {
+            if (isBusy) return;
+            ensureAudio();
+            if (questionPool.length === 0) refillPool();
+            currentQuestion = questionPool.pop();
+            updateRemainingUI();
+
+            document.getElementById('q-prompt').textContent = currentQuestion.prompt;
+            document.getElementById('q-hint').textContent = currentQuestion.hint;
+            document.getElementById('q-feedback').classList.add('hidden');
+
+            const optsEl = document.getElementById('q-options');
+            const arrEl = document.getElementById('q-arrange');
+            optsEl.innerHTML = '';
+
+            if (currentQuestion.type === 'arrange') {
+                document.getElementById('q-type-title').textContent = 'رتّب الجملة العربية';
+                optsEl.classList.add('hidden');
+                arrEl.classList.remove('hidden');
+                arrEl.classList.add('flex');
+                selectedWords = [];
+                renderArrange();
+            } else {
+                const labels = { vocab: 'معنى الكلمة (English)', tf: 'صح أم خطأ (True / False)', mcq: 'فهم المقروء (اختيار من متعدد)' };
+                document.getElementById('q-type-title').textContent = labels[currentQuestion.type] || 'سؤال';
+                optsEl.classList.remove('hidden');
+                arrEl.classList.add('hidden');
+                arrEl.classList.remove('flex');
+                const opts = currentQuestion.type === 'tf' ? currentQuestion.options : shuffle(currentQuestion.options);
+                opts.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-bounce bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-slate-800 font-black text-lg py-4 px-4 rounded-2xl shadow-sm';
+                    btn.textContent = opt;
+                    btn.onclick = () => checkChoice(opt, btn);
+                    optsEl.appendChild(btn);
+                });
+            }
+
+            openModal('question-modal');
+        }
+
+        function checkChoice(opt, btn) {
+            document.querySelectorAll('#q-options button').forEach(b => b.disabled = true);
+            lastCorrect = opt === currentQuestion.correct;
+            btn.className = lastCorrect
+                ? 'bg-emerald-500 text-white border-2 border-emerald-600 font-black text-lg py-4 px-4 rounded-2xl shadow-md'
+                : 'bg-rose-500 text-white border-2 border-rose-600 font-black text-lg py-4 px-4 rounded-2xl shadow-md';
+            showFeedback(lastCorrect);
+        }
+
+        function renderArrange() {
+            const target = document.getElementById('arrange-target');
+            const bank = document.getElementById('arrange-bank');
+            target.innerHTML = '';
+            bank.innerHTML = '';
+
+            if (selectedWords.length === 0) {
+                target.innerHTML = '<span class="text-slate-400 font-bold text-sm">اضغط على الكلمات بالأسفل لتكوين الجملة...</span>';
+            } else {
+                selectedWords.forEach((w, idx) => {
+                    const chip = document.createElement('button');
+                    chip.className = 'word-chip selected font-black text-lg px-4 py-2 rounded-xl border-2';
+                    chip.textContent = w;
+                    chip.onclick = () => { selectedWords.splice(idx, 1); renderArrange(); };
+                    target.appendChild(chip);
+                });
+            }
+
+            const rem = [...currentQuestion.words];
+            selectedWords.forEach(w => { const i = rem.indexOf(w); if (i > -1) rem.splice(i, 1); });
+            shuffle(rem).forEach(w => {
+                const chip = document.createElement('button');
+                chip.className = 'word-chip bg-white text-slate-800 border-2 border-slate-300 font-black text-lg px-4 py-2 rounded-xl';
+                chip.textContent = w;
+                chip.onclick = () => { selectedWords.push(w); tone(460, 'sine', 0.08, 0, 0.08); renderArrange(); };
+                bank.appendChild(chip);
+            });
+        }
+
+        function clearArrange() { selectedWords = []; renderArrange(); }
+
+        function checkArrange() {
+            if (selectedWords.length < currentQuestion.correctOrder.length) {
+                const fb = document.getElementById('q-feedback');
+                fb.className = 'mt-4 p-3 rounded-2xl text-center border-2 bg-amber-50 border-amber-300 text-amber-800';
+                document.getElementById('fb-title').textContent = 'أكمل ترتيب جميع الكلمات أولاً!';
+                document.getElementById('fb-desc').textContent = '';
+                document.getElementById('fb-btn').classList.add('hidden');
+                fb.classList.remove('hidden');
+                return;
+            }
+            lastCorrect = selectedWords.join(' ') === currentQuestion.correctOrder.join(' ');
+            showFeedback(lastCorrect);
+        }
+
+        function showFeedback(isRight) {
+            const fb = document.getElementById('q-feedback');
+            const btn = document.getElementById('fb-btn');
+            btn.classList.remove('hidden');
+            if (isRight) {
+                sfxCorrect();
+                score += 10;
+                document.getElementById('score-display').textContent = score;
+                fb.className = 'mt-4 p-4 rounded-2xl text-center border-2 bg-emerald-50 border-emerald-300 text-emerald-800';
+                document.getElementById('fb-title').textContent = '🎉 أحسنت! إجابة صحيحة!';
+                document.getElementById('fb-desc').textContent = `+10 نقاط | ${currentQuestion.explain}`;
+                btn.textContent = 'حرّك بالحظ الآن! 🎲';
+                speakArabic('أحسنت! إجابة صحيحة!');
+            } else {
+                sfxWrong();
+                fb.className = 'mt-4 p-4 rounded-2xl text-center border-2 bg-rose-50 border-rose-300 text-rose-800';
+                document.getElementById('fb-title').textContent = '💡 لا بأس، حاول في السؤال القادم!';
+                document.getElementById('fb-desc').textContent = `الإجابة الصحيحة: ${currentQuestion.explain}`;
+                btn.textContent = 'متابعة';
+                speakArabic('لا بأس، حاول في المرة القادمة!');
+            }
+            fb.classList.remove('hidden');
+        }
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const STEP_TEXT = {
+            1: 'تحرك خطوة واحدة للأمام!',
+            2: 'تحرك خطوتين للأمام!',
+            3: 'تحرك ٣ خطوات للأمام!',
+            4: 'تحرك ٤ خطوات للأمام!',
+            5: 'تحرك ٥ خطوات للأمام!'
+        };
+
+        async function applyQuestionResult() {
+            closeModal('question-modal');
+            if (!lastCorrect) {
+                document.getElementById('status-banner').textContent = 'تبقى في مكانك، اضغط لسؤال جديد!';
+                return;
+            }
+
+            isBusy = true;
+            document.getElementById('play-btn').disabled = true;
+            const banner = document.getElementById('status-banner');
+
+            const steps = Math.floor(Math.random() * 5) + 1;
+            const msg = STEP_TEXT[steps];
+            banner.innerHTML = `<span class="text-orange-600 font-black">🎲 ${msg}</span>`;
+            speakArabic(msg);
+            await sleep(650);
+
+            const target = Math.min(100, playerPos + steps);
+            for (let p = playerPos + 1; p <= target; p++) {
+                playerPos = p;
+                sfxHop();
+                updateTokenPosition(playerPos, true);
+                await sleep(310);
+            }
+
+            // فحص السلم
+            if (LADDERS[playerPos]) {
+                const top = LADDERS[playerPos];
+                banner.innerHTML = `<span class="text-emerald-700 font-black">🪜 رائع! سلم يصعد بك من ${playerPos} إلى ${top}!</span>`;
+                speakArabic('رائع! صعدت السلم!');
+                sfxLadder();
+                await sleep(550);
+                playerPos = top;
+                updateTokenPosition(playerPos, true);
+                await sleep(500);
+            }
+            // فحص الثعبان
+            else if (SNAKES[playerPos]) {
+                const tail = SNAKES[playerPos];
+                banner.innerHTML = `<span class="text-rose-700 font-black">🐍 أوه! ثعبان لطيف ينزلك من ${playerPos} إلى ${tail}!</span>`;
+                speakArabic('أوه! ثعبان!');
+                sfxSnake();
+                await sleep(550);
+                playerPos = tail;
+                updateTokenPosition(playerPos, true);
+                await sleep(500);
+            }
+
+            document.getElementById('player-token').classList.add('idle');
+
+            if (playerPos === 100) {
+                sfxWin();
+                spawnConfetti();
+                document.getElementById('final-score').textContent = score;
+                openModal('win-modal');
+            } else {
+                banner.textContent = `أنت الآن في المربع ${playerPos}، استعد للسؤال التالي!`;
+            }
+
+            isBusy = false;
+            document.getElementById('play-btn').disabled = false;
+        }
+
+        function spawnConfetti() {
+            const colors = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#facc15'];
+            for (let i = 0; i < 60; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti-piece';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.backgroundColor = colors[i % colors.length];
+                el.style.animationDuration = (2.2 + Math.random() * 2.2) + 's';
+                el.style.animationDelay = (Math.random() * 0.6) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 5000);
+            }
+        }
+
+        /* =====================================================================
+           8. القاموس والنوافذ وإعادة التشغيل
+           ===================================================================== */
+        function buildDictionary() {
+            const grid = document.getElementById('dict-grid');
+            grid.innerHTML = '';
+            DICTIONARY.forEach(item => {
+                const card = document.createElement('button');
+                card.className = 'bg-purple-50 hover:bg-purple-100 border-2 border-purple-200 rounded-2xl p-3 flex items-center justify-between text-right transition-colors';
+                card.onclick = () => speakArabic(item.ar);
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${item.icon}</span>
+                        <div>
+                            <div class="text-lg font-black text-purple-900">${item.ar}</div>
+                            <div class="text-xs sm:text-sm font-bold text-slate-600" dir="ltr">${item.en}</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-volume-high text-purple-500"></i>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+        function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+
+        function restartGame() {
+            closeModal('win-modal');
+            playerPos = 1;
+            score = 0;
+            isBusy = false;
+            document.getElementById('score-display').textContent = '0';
+            document.getElementById('play-btn').disabled = false;
+            document.getElementById('status-banner').textContent = 'اضغط على الزر لتجيب عن سؤال وتتحرك بالحظ!';
+            updateTokenPosition(1, false);
+            refillPool();
+        }
+
+        window.onload = function () {
+            buildBoard();
+            buildDictionary();
+            refillPool();
+            updateTokenPosition(1, false);
+        };
+    </script>
+</body>
+</html>
